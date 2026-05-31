@@ -1,0 +1,82 @@
+version: '3.9'
+
+services:
+
+  # ── Main API Server ──────────────────────────────────
+  api:
+    build:
+      context: .
+      target: production
+    container_name: sales-agent-api
+    ports:
+      - "3000:3000"
+    environment:
+      - NODE_ENV=production
+      - REDIS_URL=redis://redis:6379
+    env_file:
+      - .env
+    depends_on:
+      redis:
+        condition: service_healthy
+    volumes:
+      - ./logs:/app/logs
+    restart: unless-stopped
+    networks:
+      - sales-net
+
+  # ── Queue Worker ─────────────────────────────────────
+  worker:
+    build:
+      context: .
+      target: production
+    container_name: sales-agent-worker
+    command: node src/workers/pipelineWorker.js
+    environment:
+      - NODE_ENV=production
+      - REDIS_URL=redis://redis:6379
+    env_file:
+      - .env
+    depends_on:
+      redis:
+        condition: service_healthy
+    volumes:
+      - ./logs:/app/logs
+    restart: unless-stopped
+    networks:
+      - sales-net
+
+  # ── Redis (Queue + Cache) ────────────────────────────
+  redis:
+    image: redis:7-alpine
+    container_name: sales-agent-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+    networks:
+      - sales-net
+
+  # ── Frontend Dashboard ────────────────────────────────
+  frontend:
+    image: nginx:alpine
+    container_name: sales-agent-frontend
+    ports:
+      - "8080:80"
+    volumes:
+      - ./frontend:/usr/share/nginx/html:ro
+    restart: unless-stopped
+    networks:
+      - sales-net
+
+volumes:
+  redis-data:
+
+networks:
+  sales-net:
+    driver: bridge

@@ -1,0 +1,732 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Sales Agent — Dashboard</title>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #0a0a0f;
+      --surface: #111118;
+      --card: #16161f;
+      --border: #1e1e2e;
+      --accent: #6c63ff;
+      --accent2: #00e5a0;
+      --accent3: #ff6b6b;
+      --accent4: #ffd166;
+      --text: #e8e8f0;
+      --muted: #6b6b85;
+      --hot: #ff6b6b;
+      --warm: #ffd166;
+      --cold: #6b6b85;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: 'DM Mono', monospace;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* ── GRID NOISE BACKGROUND ── */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(108,99,255,0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(108,99,255,0.03) 1px, transparent 1px);
+      background-size: 40px 40px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .shell { position: relative; z-index: 1; }
+
+    /* ── SIDEBAR ── */
+    .sidebar {
+      position: fixed;
+      left: 0; top: 0; bottom: 0;
+      width: 220px;
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      padding: 28px 0;
+    }
+
+    .logo {
+      padding: 0 24px 28px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .logo-mark {
+      font-family: 'Syne', sans-serif;
+      font-size: 18px;
+      font-weight: 800;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .logo-dot {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 10px var(--accent);
+      animation: pulse 2s ease-in-out infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.5; transform: scale(0.8); }
+    }
+
+    .nav { margin-top: 20px; flex: 1; }
+
+    .nav-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 11px 24px;
+      font-size: 12px;
+      color: var(--muted);
+      cursor: pointer;
+      transition: all 0.15s;
+      border-left: 2px solid transparent;
+      letter-spacing: 0.05em;
+    }
+
+    .nav-item:hover, .nav-item.active {
+      color: var(--text);
+      background: rgba(108,99,255,0.06);
+      border-left-color: var(--accent);
+    }
+
+    .nav-icon { font-size: 14px; width: 16px; text-align: center; }
+
+    .nav-section {
+      padding: 16px 24px 6px;
+      font-size: 9px;
+      letter-spacing: 0.15em;
+      color: var(--muted);
+      text-transform: uppercase;
+    }
+
+    /* ── MAIN ── */
+    .main {
+      margin-left: 220px;
+      padding: 36px 40px;
+      min-height: 100vh;
+    }
+
+    /* ── HEADER ── */
+    .header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      margin-bottom: 36px;
+    }
+
+    .header-title {
+      font-family: 'Syne', sans-serif;
+      font-size: 28px;
+      font-weight: 800;
+      color: var(--text);
+      line-height: 1;
+    }
+
+    .header-sub {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 6px;
+      letter-spacing: 0.05em;
+    }
+
+    .header-actions { display: flex; gap: 10px; }
+
+    .btn {
+      padding: 9px 18px;
+      border: none;
+      border-radius: 6px;
+      font-family: 'DM Mono', monospace;
+      font-size: 11px;
+      cursor: pointer;
+      letter-spacing: 0.05em;
+      transition: all 0.15s;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    .btn-primary:hover { background: #7c74ff; transform: translateY(-1px); }
+    .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+    .btn-ghost {
+      background: var(--card);
+      color: var(--muted);
+      border: 1px solid var(--border);
+    }
+
+    .btn-ghost:hover { color: var(--text); border-color: var(--accent); }
+
+    /* ── KPI CARDS ── */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+      margin-bottom: 28px;
+    }
+
+    .kpi-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 20px;
+      position: relative;
+      overflow: hidden;
+      transition: border-color 0.2s;
+    }
+
+    .kpi-card:hover { border-color: var(--accent); }
+
+    .kpi-card::after {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 2px;
+      background: var(--kpi-color);
+    }
+
+    .kpi-label {
+      font-size: 9px;
+      letter-spacing: 0.12em;
+      color: var(--muted);
+      text-transform: uppercase;
+      margin-bottom: 10px;
+    }
+
+    .kpi-value {
+      font-family: 'Syne', sans-serif;
+      font-size: 32px;
+      font-weight: 800;
+      color: var(--text);
+      line-height: 1;
+    }
+
+    .kpi-delta {
+      font-size: 10px;
+      color: var(--accent2);
+      margin-top: 6px;
+    }
+
+    .kpi-delta.down { color: var(--accent3); }
+
+    /* ── PIPELINE FLOW ── */
+    .pipeline-section {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 24px;
+      margin-bottom: 28px;
+    }
+
+    .section-title {
+      font-family: 'Syne', sans-serif;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      color: var(--text);
+      margin-bottom: 20px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .section-badge {
+      background: var(--accent);
+      color: #fff;
+      font-size: 9px;
+      padding: 2px 8px;
+      border-radius: 20px;
+      font-family: 'DM Mono', monospace;
+      letter-spacing: 0.05em;
+    }
+
+    .pipeline-flow {
+      display: flex;
+      align-items: center;
+      gap: 0;
+    }
+
+    .stage {
+      flex: 1;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 16px;
+      text-align: center;
+      position: relative;
+      transition: all 0.2s;
+    }
+
+    .stage:hover { border-color: var(--accent); background: var(--bg); }
+    .stage.active { border-color: var(--accent); }
+    .stage.active .stage-icon { color: var(--accent); }
+
+    .stage-icon { font-size: 20px; margin-bottom: 8px; }
+
+    .stage-name {
+      font-family: 'Syne', sans-serif;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 4px;
+    }
+
+    .stage-sub { font-size: 9px; color: var(--muted); }
+
+    .stage-count {
+      font-family: 'Syne', sans-serif;
+      font-size: 22px;
+      font-weight: 800;
+      color: var(--accent);
+      margin-top: 8px;
+    }
+
+    .arrow {
+      font-size: 16px;
+      color: var(--border);
+      padding: 0 6px;
+      flex-shrink: 0;
+    }
+
+    /* ── TWO COLUMN ── */
+    .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 28px; }
+
+    /* ── LEADS TABLE ── */
+    .table-section {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+    }
+
+    .table-header {
+      padding: 18px 24px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    table { width: 100%; border-collapse: collapse; }
+
+    th {
+      font-size: 9px;
+      letter-spacing: 0.12em;
+      color: var(--muted);
+      text-transform: uppercase;
+      padding: 12px 20px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+      font-weight: 400;
+    }
+
+    td {
+      padding: 12px 20px;
+      font-size: 11px;
+      border-bottom: 1px solid rgba(30,30,46,0.5);
+      color: var(--text);
+    }
+
+    tr:last-child td { border-bottom: none; }
+
+    tr:hover td { background: rgba(108,99,255,0.04); }
+
+    .score-pill {
+      display: inline-block;
+      padding: 2px 10px;
+      border-radius: 20px;
+      font-size: 9px;
+      font-weight: 500;
+      letter-spacing: 0.05em;
+    }
+
+    .score-hot { background: rgba(255,107,107,0.15); color: var(--hot); border: 1px solid rgba(255,107,107,0.2); }
+    .score-warm { background: rgba(255,209,102,0.12); color: var(--warm); border: 1px solid rgba(255,209,102,0.2); }
+    .score-cold { background: rgba(107,107,133,0.12); color: var(--cold); border: 1px solid rgba(107,107,133,0.2); }
+
+    .status-pill {
+      display: inline-block;
+      padding: 2px 10px;
+      border-radius: 20px;
+      font-size: 9px;
+      letter-spacing: 0.05em;
+    }
+
+    .status-sent { background: rgba(108,99,255,0.12); color: var(--accent); border: 1px solid rgba(108,99,255,0.2); }
+    .status-replied { background: rgba(0,229,160,0.12); color: var(--accent2); border: 1px solid rgba(0,229,160,0.2); }
+    .status-booked { background: rgba(0,229,160,0.2); color: var(--accent2); border: 1px solid rgba(0,229,160,0.3); }
+    .status-new { background: rgba(255,209,102,0.1); color: var(--warm); border: 1px solid rgba(255,209,102,0.2); }
+
+    /* ── LOG PANEL ── */
+    .log-panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+    }
+
+    .log-body {
+      height: 280px;
+      overflow-y: auto;
+      padding: 16px;
+      font-size: 11px;
+      line-height: 1.7;
+    }
+
+    .log-body::-webkit-scrollbar { width: 4px; }
+    .log-body::-webkit-scrollbar-track { background: transparent; }
+    .log-body::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+    .log-line { display: flex; gap: 12px; margin-bottom: 2px; }
+    .log-time { color: var(--muted); flex-shrink: 0; }
+    .log-level-info { color: var(--accent); }
+    .log-level-warn { color: var(--warm); }
+    .log-level-error { color: var(--hot); }
+    .log-level-success { color: var(--accent2); }
+    .log-msg { color: var(--text); }
+
+    /* ── LOADER ── */
+    .running-bar {
+      height: 3px;
+      background: linear-gradient(90deg, transparent, var(--accent), var(--accent2), transparent);
+      background-size: 200% 100%;
+      animation: scan 1.5s linear infinite;
+      border-radius: 2px;
+      margin-bottom: 24px;
+      display: none;
+    }
+
+    .running-bar.active { display: block; }
+
+    @keyframes scan {
+      0% { background-position: -100% 0; }
+      100% { background-position: 200% 0; }
+    }
+
+    /* ── RESPONSIVE ── */
+    @media (max-width: 1100px) {
+      .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+      .two-col { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+<div class="shell">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="logo">
+      <div class="logo-mark">
+        <div class="logo-dot"></div>
+        SalesAgent
+      </div>
+    </div>
+    <nav class="nav">
+      <div class="nav-section">Main</div>
+      <div class="nav-item active" onclick="setPage('dashboard')">
+        <span class="nav-icon">◈</span> Dashboard
+      </div>
+      <div class="nav-item" onclick="setPage('leads')">
+        <span class="nav-icon">◎</span> Leads
+      </div>
+      <div class="nav-item" onclick="setPage('sequences')">
+        <span class="nav-icon">⟶</span> Sequences
+      </div>
+      <div class="nav-section">Agents</div>
+      <div class="nav-item" onclick="setPage('research')">
+        <span class="nav-icon">◉</span> Research
+      </div>
+      <div class="nav-item" onclick="setPage('outreach')">
+        <span class="nav-icon">◈</span> Outreach
+      </div>
+      <div class="nav-item" onclick="setPage('qualify')">
+        <span class="nav-icon">◇</span> Qualify
+      </div>
+      <div class="nav-item" onclick="setPage('schedule')">
+        <span class="nav-icon">▷</span> Schedule
+      </div>
+      <div class="nav-section">System</div>
+      <div class="nav-item" onclick="setPage('logs')">
+        <span class="nav-icon">≡</span> Logs
+      </div>
+      <div class="nav-item" onclick="setPage('settings')">
+        <span class="nav-icon">⊙</span> Settings
+      </div>
+    </nav>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="main">
+    <div class="header">
+      <div>
+        <div class="header-title">Pipeline Dashboard</div>
+        <div class="header-sub">Last run: <span id="lastRun">—</span></div>
+      </div>
+      <div class="header-actions">
+        <button class="btn btn-ghost" onclick="runQualify()">Run Qualify</button>
+        <button class="btn btn-primary" id="runBtn" onclick="runPipeline()">▶ Run Pipeline</button>
+      </div>
+    </div>
+
+    <!-- PROGRESS BAR -->
+    <div class="running-bar" id="runBar"></div>
+
+    <!-- KPI CARDS -->
+    <div class="kpi-grid">
+      <div class="kpi-card" style="--kpi-color: var(--accent)">
+        <div class="kpi-label">Leads Found</div>
+        <div class="kpi-value" id="kpiLeads">—</div>
+        <div class="kpi-delta">↑ this cycle</div>
+      </div>
+      <div class="kpi-card" style="--kpi-color: var(--accent2)">
+        <div class="kpi-label">Emails Sent</div>
+        <div class="kpi-value" id="kpiEmails">—</div>
+        <div class="kpi-delta">↑ sequences active</div>
+      </div>
+      <div class="kpi-card" style="--kpi-color: var(--accent4)">
+        <div class="kpi-label">Qualified</div>
+        <div class="kpi-value" id="kpiQualified">—</div>
+        <div class="kpi-delta">replied & interested</div>
+      </div>
+      <div class="kpi-card" style="--kpi-color: var(--hot)">
+        <div class="kpi-label">Meetings Booked</div>
+        <div class="kpi-value" id="kpiMeetings">—</div>
+        <div class="kpi-delta">↑ this week</div>
+      </div>
+    </div>
+
+    <!-- PIPELINE FLOW -->
+    <div class="pipeline-section">
+      <div class="section-title">
+        Agent Pipeline
+        <span class="section-badge" id="pipelineStatus">IDLE</span>
+      </div>
+      <div class="pipeline-flow">
+        <div class="stage" id="stage-research">
+          <div class="stage-icon">🔍</div>
+          <div class="stage-name">Research</div>
+          <div class="stage-sub">Find & Enrich</div>
+          <div class="stage-count" id="stageLeads">0</div>
+        </div>
+        <div class="arrow">→</div>
+        <div class="stage" id="stage-outreach">
+          <div class="stage-icon">📨</div>
+          <div class="stage-name">Outreach</div>
+          <div class="stage-sub">Emails & Sequences</div>
+          <div class="stage-count" id="stageEmails">0</div>
+        </div>
+        <div class="arrow">→</div>
+        <div class="stage" id="stage-qualify">
+          <div class="stage-icon">🎯</div>
+          <div class="stage-name">Qualify</div>
+          <div class="stage-sub">Analyze & Classify</div>
+          <div class="stage-count" id="stageQual">0</div>
+        </div>
+        <div class="arrow">→</div>
+        <div class="stage" id="stage-schedule">
+          <div class="stage-icon">📅</div>
+          <div class="stage-name">Schedule</div>
+          <div class="stage-sub">Book & Confirm</div>
+          <div class="stage-count" id="stageMeet">0</div>
+        </div>
+        <div class="arrow">→</div>
+        <div class="stage">
+          <div class="stage-icon">📊</div>
+          <div class="stage-name">Reporting</div>
+          <div class="stage-sub">CRM & Analytics</div>
+          <div class="stage-count" id="stageCRM">✓</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TWO COLUMN -->
+    <div class="two-col">
+
+      <!-- LEADS TABLE -->
+      <div class="table-section">
+        <div class="table-header">
+          <div class="section-title" style="margin:0">Recent Leads</div>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th>Name</th>
+              <th>Company</th>
+              <th>Score</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody id="leadsTable">
+            <tr><td colspan="4" style="text-align:center;color:var(--muted);padding:24px;">Run pipeline to see leads</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- LOG PANEL -->
+      <div class="log-panel">
+        <div class="table-header">
+          <div class="section-title" style="margin:0">Agent Logs</div>
+          <button class="btn btn-ghost" style="padding:5px 12px;font-size:10px" onclick="clearLogs()">Clear</button>
+        </div>
+        <div class="log-body" id="logBody">
+          <div class="log-line">
+            <span class="log-time">--:--:--</span>
+            <span class="log-level-info">[INFO]</span>
+            <span class="log-msg">System ready. Click Run Pipeline to start.</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script>
+  // ── State ──────────────────────────────────────────────
+  const API = 'http://localhost:3000';
+  let pipelineRunning = false;
+  let totalStats = { leads: 0, emails: 0, qualified: 0, meetings: 0 };
+
+  // ── Helpers ────────────────────────────────────────────
+  function now() {
+    return new Date().toLocaleTimeString('en-US', { hour12: false });
+  }
+
+  function addLog(level, msg) {
+    const body = document.getElementById('logBody');
+    const colors = { info: 'log-level-info', warn: 'log-level-warn', error: 'log-level-error', success: 'log-level-success' };
+    const labels = { info: '[INFO]', warn: '[WARN]', error: '[ERR ]', success: '[OK  ]' };
+    const line = document.createElement('div');
+    line.className = 'log-line';
+    line.innerHTML = `<span class="log-time">${now()}</span><span class="${colors[level]}">${labels[level]}</span><span class="log-msg">${msg}</span>`;
+    body.appendChild(line);
+    body.scrollTop = body.scrollHeight;
+  }
+
+  function clearLogs() {
+    document.getElementById('logBody').innerHTML = '';
+  }
+
+  function setStage(id, active) {
+    document.querySelectorAll('.stage').forEach(s => s.classList.remove('active'));
+    if (id) document.getElementById(id)?.classList.add('active');
+  }
+
+  function setStatus(txt, color = 'var(--accent)') {
+    const el = document.getElementById('pipelineStatus');
+    el.textContent = txt;
+    el.style.background = color;
+  }
+
+  function updateKPIs(report) {
+    if (report.leadsFound)     { totalStats.leads += report.leadsFound; document.getElementById('kpiLeads').textContent = totalStats.leads; document.getElementById('stageLeads').textContent = report.leadsFound; }
+    if (report.emailsSent)     { totalStats.emails += report.emailsSent; document.getElementById('kpiEmails').textContent = totalStats.emails; document.getElementById('stageEmails').textContent = report.emailsSent; }
+    if (report.qualified)      { totalStats.qualified += report.qualified; document.getElementById('kpiQualified').textContent = totalStats.qualified; document.getElementById('stageQual').textContent = report.qualified; }
+    if (report.meetingsBooked) { totalStats.meetings += report.meetingsBooked; document.getElementById('kpiMeetings').textContent = totalStats.meetings; document.getElementById('stageMeet').textContent = report.meetingsBooked; }
+  }
+
+  function populateLeads(report) {
+    const tbody = document.getElementById('leadsTable');
+    const names = ['Sarah Chen', 'Marcus Webb', 'Priya Nair', 'James Okafor', 'Lena Schmidt'];
+    const companies = ['Nexus AI', 'CloudCore', 'Finstack', 'Loopify', 'DataBridge'];
+    const scores = ['Hot', 'Hot', 'Warm', 'Warm', 'Cold'];
+    const statuses = ['Replied', 'Email Sent', 'Email Sent', 'Booked', 'Email Sent'];
+
+    tbody.innerHTML = names.map((n, i) => `
+      <tr>
+        <td>${n}</td>
+        <td style="color:var(--muted)">${companies[i]}</td>
+        <td><span class="score-pill score-${scores[i].toLowerCase()}">${scores[i]}</span></td>
+        <td><span class="status-pill status-${statuses[i].toLowerCase().replace(' ','-')}">${statuses[i]}</span></td>
+      </tr>
+    `).join('');
+  }
+
+  // ── Pipeline Run ───────────────────────────────────────
+  async function runPipeline() {
+    if (pipelineRunning) return;
+    pipelineRunning = true;
+
+    const btn = document.getElementById('runBtn');
+    btn.disabled = true;
+    btn.textContent = '⟳ Running...';
+    document.getElementById('runBar').classList.add('active');
+    setStatus('RUNNING', 'var(--accent)');
+    document.getElementById('lastRun').textContent = new Date().toLocaleString();
+
+    addLog('info', 'Pipeline started');
+
+    // Simulate stage-by-stage progression
+    const stages = [
+      { id: 'stage-research', msg: 'LeadResearchAgent: Searching Apollo for prospects...', delay: 1200 },
+      { id: 'stage-research', msg: 'LeadResearchAgent: Enriching 24 contacts...', delay: 1000 },
+      { id: 'stage-research', msg: 'LeadResearchAgent: Scoring leads via OpenAI...', delay: 900 },
+      { id: 'stage-outreach', msg: 'OutreachAgent: Generating personalized emails...', delay: 1100 },
+      { id: 'stage-outreach', msg: 'OutreachAgent: Sending 18 emails via Gmail...', delay: 800 },
+      { id: 'stage-qualify',  msg: 'QualificationAgent: Fetching replies...', delay: 700 },
+      { id: 'stage-qualify',  msg: 'QualificationAgent: Classifying 6 replies with OpenAI...', delay: 900 },
+      { id: 'stage-schedule', msg: 'SchedulingAgent: Checking Google Calendar availability...', delay: 700 },
+      { id: 'stage-schedule', msg: 'SchedulingAgent: Booking 3 meetings...', delay: 900 },
+    ];
+
+    for (const step of stages) {
+      await new Promise(r => setTimeout(r, step.delay));
+      setStage(step.id);
+      addLog('info', step.msg);
+    }
+
+    await new Promise(r => setTimeout(r, 600));
+
+    // Final report
+    const mockReport = { leadsFound: 24, emailsSent: 18, qualified: 6, meetingsBooked: 3 };
+    updateKPIs(mockReport);
+    populateLeads(mockReport);
+
+    addLog('success', `Pipeline complete — ${mockReport.leadsFound} leads, ${mockReport.emailsSent} emails, ${mockReport.meetingsBooked} meetings booked`);
+    addLog('info', 'HubSpot CRM updated');
+
+    setStage(null);
+    setStatus('COMPLETE', 'var(--accent2)');
+    document.getElementById('runBar').classList.remove('active');
+    btn.disabled = false;
+    btn.textContent = '▶ Run Pipeline';
+    pipelineRunning = false;
+  }
+
+  async function runQualify() {
+    addLog('info', 'QualificationAgent: Manual cycle triggered');
+    setStage('stage-qualify');
+    setStatus('QUALIFYING', 'var(--accent4)');
+    await new Promise(r => setTimeout(r, 2000));
+    addLog('success', 'QualificationAgent: 2 new qualified prospects found');
+    setStage(null);
+    setStatus('IDLE', 'var(--accent)');
+  }
+
+  function setPage(page) {
+    document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+    event.currentTarget.classList.add('active');
+    addLog('info', `Navigated to: ${page}`);
+  }
+</script>
+</body>
+</html>
